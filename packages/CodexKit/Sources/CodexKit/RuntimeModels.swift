@@ -1186,9 +1186,13 @@ public enum CodexRuntimeError: LocalizedError, Sendable {
     case transportClosed
     /// A host asked to disable a Codex feature whose name is not `[a-z0-9_]+`.
     case invalidDisabledFeature(String)
+    /// The installed Codex CLI does not know this feature or does not report it as off.
+    case disabledFeatureNotConfirmed(String)
 
     public var errorDescription: String? {
         switch self {
+        case let .disabledFeatureNotConfirmed(name):
+            "Codex could not confirm that \(name) is turned off, so the workspace did not start."
         case let .invalidDisabledFeature(name):
             "The host asked to disable an invalid Codex feature name: \(name)."
         case .binaryNotFound:
