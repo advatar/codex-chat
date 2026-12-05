@@ -111,7 +111,7 @@ extension CodexRuntime {
         let stdoutData = try stdoutPipe.fileHandleForReading.readToEnd() ?? Data()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
-            throw CodexRuntimeError.disabledFeatureNotConfirmed("codex features list exited \(process.terminationStatus)")
+            throw CodexRuntimeError.featureListFailed(process.terminationStatus)
         }
         try confirmDisabledFeatures(
             disabledFeatures,
