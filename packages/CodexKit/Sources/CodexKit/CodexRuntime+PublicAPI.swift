@@ -30,6 +30,11 @@ public extension CodexRuntime {
         protocolAdapter = RuntimeProtocolAdapter.select(version: runtimeVersionInfo)
         runtimeCompatibilityState = protocolAdapter.compatibility
 
+        try Self.verifyDisabledFeatures(
+            executablePath: executablePath,
+            disabledFeatures: disabledFeatures,
+            environment: Self.mergedEnvironment(base: ProcessInfo.processInfo.environment, overrides: environmentOverrides)
+        )
         try await spawnProcess(executablePath: executablePath)
 
         do {

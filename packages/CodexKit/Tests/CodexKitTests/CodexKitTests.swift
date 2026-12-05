@@ -82,6 +82,35 @@ final class CodexKitTests: XCTestCase {
         }
     }
 
+    func testFeatureStatesParseCodexFeaturesList() {
+        let output = """
+        browser_use                              stable             false
+        image_generation_animation               under development  false
+        view_image                               stable             true
+        garbage line
+        """
+        XCTAssertEqual(
+            CodexRuntime.parseFeatureStates(output),
+            ["browser_use": false, "image_generation_animation": false, "view_image": true]
+        )
+    }
+
+    func testDisabledFeaturesMustBeKnownAndOff() throws {
+        let states = ["computer_use": false, "view_image": true]
+        XCTAssertNoThrow(try CodexRuntime.confirmDisabledFeatures(["computer_use"], reportedStates: states))
+        XCTAssertThrowsError(try CodexRuntime.confirmDisabledFeatures(["view_image"], reportedStates: states))
+        XCTAssertThrowsError(try CodexRuntime.confirmDisabledFeatures(["renamed_feature"], reportedStates: states))
+        XCTAssertNoThrow(try CodexRuntime.confirmDisabledFeatures([], reportedStates: [:]))
+    }
+
+    func testDisabledFeaturesAgainstInstalledCodexWhenPresent() throws {
+        guard let codex = CodexRuntime.defaultExecutableResolver() else { throw XCTSkip("codex not installed") }
+        XCTAssertNoThrow(try CodexRuntime.verifyDisabledFeatures(
+            executablePath: codex, disabledFeatures: ["image_generation", "computer_use"], environment: ProcessInfo.processInfo.environment))
+        XCTAssertThrowsError(try CodexRuntime.verifyDisabledFeatures(
+            executablePath: codex, disabledFeatures: ["no_such_feature_xyz"], environment: ProcessInfo.processInfo.environment))
+    }
+
     func testSiblingRuntimeKeepsDisabledFeatures() async throws {
         let runtime = CodexRuntime(executableResolver: { nil }, disabledFeatures: ["image_generation"])
         let sibling = await runtime.makeSiblingRuntime()

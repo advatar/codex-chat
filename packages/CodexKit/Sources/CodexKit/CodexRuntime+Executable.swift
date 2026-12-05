@@ -68,6 +68,57 @@ extension CodexRuntime {
         return RuntimeVersionInfo.parse(from: mergedOutput)
     }
 
+    /// Parses `codex features list` output (`name  stage  true|false` per line) into name → enabled.
+    public nonisolated static func parseFeatureStates(_ output: String) -> [String: Bool] {
+        var states: [String: Bool] = [:]
+        for line in output.split(whereSeparator: \.isNewline) {
+            let columns = line.split(whereSeparator: \.isWhitespace)
+            guard columns.count >= 2, let last = columns.last else { continue }
+            switch last {
+            case "true": states[String(columns[0])] = true
+            case "false": states[String(columns[0])] = false
+            default: continue
+            }
+        }
+        return states
+    }
+
+    /// Every disabled feature must be one the installed CLI knows and reports as off; Codex
+    /// silently ignores unknown `features.*` keys, so a renamed feature would otherwise stay on.
+    public nonisolated static func confirmDisabledFeatures(
+        _ disabledFeatures: Set<String>,
+        reportedStates: [String: Bool]
+    ) throws {
+        for feature in disabledFeatures.sorted() where reportedStates[feature] != false {
+            throw CodexRuntimeError.disabledFeatureNotConfirmed(feature)
+        }
+    }
+
+    static func verifyDisabledFeatures(
+        executablePath: String,
+        disabledFeatures: Set<String>,
+        environment: [String: String]
+    ) throws {
+        guard !disabledFeatures.isEmpty else { return }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executablePath)
+        process.arguments = Array(try appServerArguments(disabledFeatures: disabledFeatures).dropFirst()) + ["features", "list"]
+        process.environment = environment
+        let stdoutPipe = Pipe()
+        process.standardOutput = stdoutPipe
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let stdoutData = try stdoutPipe.fileHandleForReading.readToEnd() ?? Data()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw CodexRuntimeError.featureListFailed(process.terminationStatus)
+        }
+        try confirmDisabledFeatures(
+            disabledFeatures,
+            reportedStates: parseFeatureStates(String(decoding: stdoutData, as: UTF8.self))
+        )
+    }
+
     nonisolated static func authMode(fromAccountType type: String) -> RuntimeAuthMode {
         switch type.lowercased() {
         case "apikey":
