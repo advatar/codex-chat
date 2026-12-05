@@ -6,6 +6,10 @@ public actor CodexRuntime {
 
     let executableResolver: ExecutableResolver
     let environmentOverrides: [String: String]
+    /// Codex features the host turns off for every `app-server` this runtime starts,
+    /// regardless of the user's own Codex configuration (for example a host that
+    /// governs image generation or computer use itself).
+    let disabledFeatures: Set<String>
     let correlator = RequestCorrelator()
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
@@ -46,10 +50,12 @@ public actor CodexRuntime {
 
     public init(
         executableResolver: @escaping ExecutableResolver = CodexRuntime.defaultExecutableResolver,
-        environmentOverrides: [String: String] = [:]
+        environmentOverrides: [String: String] = [:],
+        disabledFeatures: Set<String> = []
     ) {
         self.executableResolver = executableResolver
         self.environmentOverrides = environmentOverrides
+        self.disabledFeatures = disabledFeatures
 
         var continuation: AsyncStream<CodexRuntimeEvent>.Continuation?
         eventStream = AsyncStream(bufferingPolicy: .bufferingNewest(Self.eventBufferLimit)) { continuation = $0 }
@@ -104,6 +110,20 @@ public actor CodexRuntime {
                 .appendingPathComponent("codex", isDirectory: false)
                 .path
         }
+    }
+
+    /// `app-server` plus one `-c features.<name>=false` per disabled feature, in a
+    /// stable order. Names outside `[a-z0-9_]` are refused rather than passed on.
+    public nonisolated static func appServerArguments(disabledFeatures: Set<String>) throws -> [String] {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789_")
+        var arguments = ["app-server"]
+        for feature in disabledFeatures.sorted() {
+            guard !feature.isEmpty, feature.allSatisfy({ allowed.contains($0) }) else {
+                throw CodexRuntimeError.invalidDisabledFeature(feature)
+            }
+            arguments += ["-c", "features.\(feature)=false"]
+        }
+        return arguments
     }
 
     nonisolated static func mergedEnvironment(

@@ -95,7 +95,8 @@ enum ChatTitleGenerator {
         userText: String,
         model: String?,
         reasoningEffort: String?,
-        timeoutSeconds: TimeInterval = 8
+        timeoutSeconds: TimeInterval = 8,
+        makeRuntime: @Sendable () async -> CodexRuntime = { CodexRuntime() }
     ) async -> String? {
         let trimmedUserText = userText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedUserText.isEmpty else {
@@ -118,7 +119,7 @@ enum ChatTitleGenerator {
             return trimmedEffort
         }()
 
-        let runtime = CodexRuntime()
+        let runtime = await makeRuntime()
         do {
             try await runtime.start()
 

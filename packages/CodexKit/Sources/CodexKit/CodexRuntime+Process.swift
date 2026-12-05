@@ -6,7 +6,7 @@ extension CodexRuntime {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executablePath)
-        process.arguments = ["app-server"]
+        process.arguments = try Self.appServerArguments(disabledFeatures: disabledFeatures)
         process.environment = Self.mergedEnvironment(
             base: ProcessInfo.processInfo.environment,
             overrides: environmentOverrides

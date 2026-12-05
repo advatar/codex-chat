@@ -338,7 +338,8 @@ public extension CodexRuntime {
     func makeSiblingRuntime() -> CodexRuntime {
         CodexRuntime(
             executableResolver: executableResolver,
-            environmentOverrides: environmentOverrides
+            environmentOverrides: environmentOverrides,
+            disabledFeatures: disabledFeatures
         )
     }
 }

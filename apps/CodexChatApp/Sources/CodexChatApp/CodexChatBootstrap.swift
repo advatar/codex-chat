@@ -49,14 +49,15 @@ public struct CodexChatReproSummary: Sendable {
 
 public enum CodexChatBootstrap {
     @MainActor
-    static func bootstrapModel() -> AppModel {
+    static func bootstrapModel(disabledRuntimeFeatures: Set<String> = []) -> AppModel {
         let storagePaths = CodexChatStoragePaths.current()
         let resolvedCodexHomes = ResolvedCodexHomes.current(storagePaths: storagePaths)
 
         do {
             let dependencies = try bootstrapDependencies(
                 storagePaths: storagePaths,
-                resolvedCodexHomes: resolvedCodexHomes
+                resolvedCodexHomes: resolvedCodexHomes,
+                disabledRuntimeFeatures: disabledRuntimeFeatures
             )
             return AppModel(
                 repositories: dependencies.repositories,
@@ -204,6 +205,7 @@ public enum CodexChatBootstrap {
     private static func bootstrapDependencies(
         storagePaths: CodexChatStoragePaths,
         resolvedCodexHomes: ResolvedCodexHomes? = nil,
+        disabledRuntimeFeatures: Set<String> = [],
         environment: [String: String] = ProcessInfo.processInfo.environment,
         fileManager: FileManager = .default
     ) throws -> BootstrapDependencies {
@@ -252,7 +254,8 @@ public enum CodexChatBootstrap {
                 "CODEXCHAT_HARNESS_SESSION_TOKEN": harnessEnvironment.sessionToken,
                 "CODEXCHAT_HARNESS_WRAPPER_PATH": harnessEnvironment.wrapperPath,
                 "PATH": runtimePath,
-            ]
+            ],
+            disabledFeatures: disabledRuntimeFeatures
         )
 
         return BootstrapDependencies(
