@@ -152,12 +152,12 @@ extension AppModel {
 
             // A sibling of the workspace runtime: same Codex home and the same
             // host-disabled features, never a bare runtime.
-            let baseRuntime = self.runtime
+            guard let baseRuntime = self.runtime else { return }
             guard let generatedTitle = await ChatTitleGenerator.generateTitleWithEphemeralRuntime(
                 userText: userText,
                 model: selectedModelID,
                 reasoningEffort: reasoningEffort,
-                makeRuntime: { await baseRuntime?.makeSiblingRuntime() ?? CodexRuntime() }
+                makeRuntime: { await baseRuntime.makeSiblingRuntime() }
             ) else {
                 return
             }
