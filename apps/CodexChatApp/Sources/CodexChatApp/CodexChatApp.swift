@@ -161,8 +161,11 @@ public struct CodexChatDesktopScene: Scene {
 public struct CodexChatEmbeddedView: View {
     @StateObject private var model: AppModel
 
-    public init() {
-        _model = StateObject(wrappedValue: CodexChatBootstrap.bootstrapModel())
+    /// `disabledRuntimeFeatures` names Codex features the host governs itself; every
+    /// app-server this workspace starts runs with them off (`-c features.<name>=false`),
+    /// whatever the user's Codex configuration says.
+    public init(disabledRuntimeFeatures: Set<String> = []) {
+        _model = StateObject(wrappedValue: CodexChatBootstrap.bootstrapModel(disabledRuntimeFeatures: disabledRuntimeFeatures))
     }
 
     public var body: some View {

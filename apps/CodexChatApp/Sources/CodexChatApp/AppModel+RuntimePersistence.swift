@@ -150,10 +150,14 @@ extension AppModel {
         Task.detached(priority: .utility) { [weak self] in
             guard let self else { return }
 
+            // A sibling of the workspace runtime: same Codex home and the same
+            // host-disabled features, never a bare runtime.
+            guard let baseRuntime = self.runtime else { return }
             guard let generatedTitle = await ChatTitleGenerator.generateTitleWithEphemeralRuntime(
                 userText: userText,
                 model: selectedModelID,
-                reasoningEffort: reasoningEffort
+                reasoningEffort: reasoningEffort,
+                makeRuntime: { await baseRuntime.makeSiblingRuntime() }
             ) else {
                 return
             }

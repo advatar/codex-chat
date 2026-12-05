@@ -68,6 +68,27 @@ final class CodexKitTests: XCTestCase {
         }
     }
 
+    func testAppServerArgumentsDisableHostGovernedFeaturesInStableOrder() throws {
+        XCTAssertEqual(try CodexRuntime.appServerArguments(disabledFeatures: []), ["app-server"])
+        XCTAssertEqual(
+            try CodexRuntime.appServerArguments(disabledFeatures: ["image_generation", "computer_use"]),
+            ["app-server", "-c", "features.computer_use=false", "-c", "features.image_generation=false"]
+        )
+    }
+
+    func testAppServerArgumentsRefuseFeatureNamesThatCouldInjectConfig() {
+        for bad in ["", "image_generation=true", "a.b", "x\"", "Image", "a b", "-c"] {
+            XCTAssertThrowsError(try CodexRuntime.appServerArguments(disabledFeatures: [bad]), bad)
+        }
+    }
+
+    func testSiblingRuntimeKeepsDisabledFeatures() async throws {
+        let runtime = CodexRuntime(executableResolver: { nil }, disabledFeatures: ["image_generation"])
+        let sibling = await runtime.makeSiblingRuntime()
+        let features = await sibling.disabledFeatures
+        XCTAssertEqual(features, ["image_generation"])
+    }
+
     func testMergedEnvironmentPrefersOverrides() {
         let base = ["PATH": "/usr/bin", "HOME": "/Users/base"]
         let overrides = ["HOME": "/Users/override", "CODEX_HOME": "/tmp/codex-home"]

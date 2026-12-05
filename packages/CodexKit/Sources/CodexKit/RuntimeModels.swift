@@ -1184,9 +1184,13 @@ public enum CodexRuntimeError: LocalizedError, Sendable {
     case invalidResponse(String)
     case rpcError(code: Int, message: String)
     case transportClosed
+    /// A host asked to disable a Codex feature whose name is not `[a-z0-9_]+`.
+    case invalidDisabledFeature(String)
 
     public var errorDescription: String? {
         switch self {
+        case let .invalidDisabledFeature(name):
+            "The host asked to disable an invalid Codex feature name: \(name)."
         case .binaryNotFound:
             "Codex CLI was not found on PATH."
         case .processNotRunning:
